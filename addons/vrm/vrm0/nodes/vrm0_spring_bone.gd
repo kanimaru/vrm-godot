@@ -123,6 +123,7 @@ func _build_collider_group(collider_group_idx: int) -> Array[SpringBoneCollision
 	var bone_name: String = gltf_node_names[group.node]
 	for collider: Vrm0Collider in group.colliders:
 		var node: SpringBoneCollision3D = VrmSceneComposer.build_spring_bone_collision("sphere", bone_name, collider.offset, collider.radius)
-		add_child(node)
+		# Internal: duplicate() skips it (the copy's _ready builds its own) and never pairs its auto name.
+		add_child(node, false, Node.INTERNAL_MODE_BACK)
 		nodes.append(node)
 	return nodes

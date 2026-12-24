@@ -79,7 +79,8 @@ func _build_colliders() -> void:
 		var node: SpringBoneCollision3D = VrmSceneComposer.build_spring_bone_collision(
 				shape.type, gltf_node_names[collider.node], shape.offset, shape.radius, shape.tail, shape.normal, shape.inside
 		)
-		add_child(node)
+		# Internal: duplicate() skips it (the copy's _ready builds its own) and never pairs its auto name.
+		add_child(node, false, Node.INTERNAL_MODE_BACK)
 		_collider_nodes[idx] = node
 
 

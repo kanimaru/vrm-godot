@@ -183,3 +183,51 @@ func test_no_center_leaves_default_world_origin() -> void:
 	var sim := _attach_and_ready(skeleton, spring_bone_data, gltf_node_names)
 
 	assert_eq(sim.get_center_from(0), sim.CENTER_FROM_WORLD_ORIGIN)
+
+
+## Godot 4.8 pairs a duplicated scene instance with its original by child name, and runtime
+## auto names ("@...") cannot be reproduced, so the colliders must stay out of duplicate().
+func test_duplicated_scene_instance_builds_its_own_working_colliders() -> void:
+	var shape := Vrm1SpringBoneShape.new()
+	shape.type = "sphere"
+	shape.radius = 0.1
+	var collider := Vrm1SpringBoneCollider.new()
+	collider.node = 1
+	collider.shape = shape
+	var collider_group := Vrm1SpringBoneColliderGroup.new()
+	collider_group.colliders = PackedInt32Array([0])
+	var spring := Vrm1SpringBoneSpring.new()
+	spring.joints = [_make_joint(0)]
+	spring.collider_groups = PackedInt32Array([0])
+	var data := Vrm1SpringBone.new()
+	data.colliders = [collider]
+	data.collider_groups = [collider_group]
+	data.springs = [spring]
+	var source := _make_linear_skeleton()
+	var source_sim := Vrm1SpringBoneSimulator.new()
+	source_sim.name = "Sim"
+	source_sim.spring_bone_data = data
+	source_sim.gltf_node_names = {0: "Root", 1: "Mid"}
+	source.add_child(source_sim)
+	source_sim.owner = source
+	var packed := PackedScene.new()
+	assert_eq(packed.pack(source), OK)
+	source.free()
+	# Only an instance of a saved scene carries the scene_file_path duplicate() pairs by.
+	var path: String = "user://vrm1_spring_bone_duplicate.tscn"
+	assert_eq(ResourceSaver.save(packed, path), OK)
+
+	var scene: PackedScene = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
+	var original: Node = add_child_autofree(scene.instantiate())
+	await wait_process_frames(2)
+	var copy: Node = add_child_autofree(original.duplicate())
+	await wait_process_frames(2)
+
+	for root: Node in [original, copy]:
+		var sim: SpringBoneSimulator3D = root.get_node("Sim")
+		assert_eq(sim.get_collision_count(0), 1)
+		var collider_node: Node = sim.get_node_or_null(sim.get_collision_path(0, 0))
+		assert_true(collider_node is SpringBoneCollisionSphere3D, "collision path should resolve")
+		assert_eq(sim.get_children(true).size(), 1, "exactly one collider, no duplicated ones")
+	assert_engine_error_count(0)
+	DirAccess.remove_absolute(path)
