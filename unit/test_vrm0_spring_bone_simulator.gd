@@ -258,22 +258,22 @@ func test_no_center_leaves_default_world_origin() -> void:
 ## Godot 4.8 pairs a duplicated scene instance with its original by child name, and runtime
 ## auto names ("@...") cannot be reproduced, so the colliders must stay out of duplicate().
 func test_duplicated_scene_instance_builds_its_own_working_colliders() -> void:
-	var collider := Vrm0Collider.new()
+	var collider: Vrm0Collider = Vrm0Collider.new()
 	collider.radius = 0.1
-	var collider_group := Vrm0ColliderGroup.new()
+	var collider_group: Vrm0ColliderGroup = Vrm0ColliderGroup.new()
 	collider_group.node = 1
 	collider_group.colliders = [collider]
-	var data := Vrm0SecondaryAnimation.new()
+	var data: Vrm0SecondaryAnimation = Vrm0SecondaryAnimation.new()
 	data.collider_groups = [collider_group]
 	data.bone_groups = [_make_spring(0, PackedInt32Array([0]))]
-	var source := _make_linear_skeleton()
-	var source_sim := Vrm0SpringBoneSimulator.new()
+	var source: Skeleton3D = _make_linear_skeleton()
+	var source_sim: Vrm0SpringBoneSimulator = Vrm0SpringBoneSimulator.new()
 	source_sim.name = "Sim"
 	source_sim.secondary_animation = data
 	source_sim.gltf_node_names = {0: "Root", 1: "Mid"}
 	source.add_child(source_sim)
 	source_sim.owner = source
-	var packed := PackedScene.new()
+	var packed: PackedScene = PackedScene.new()
 	assert_eq(packed.pack(source), OK)
 	source.free()
 	# Only an instance of a saved scene carries the scene_file_path duplicate() pairs by.
